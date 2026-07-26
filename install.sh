@@ -7,7 +7,33 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 PURPLE='\033[0;35m'
 CYAN='\033[0;36m'
+WHITE='\033[1;37m'
 NC='\033[0m' # No Color
+
+# Функция для красивого прогресс-бара
+progress_bar() {
+    local duration=$1
+    local message=$2
+    local width=40
+    local sleep_interval=$(echo "scale=4; $duration / $width" | bc)
+    
+    echo -ne "${YELLOW}[*] $message\n${NC}"
+    echo -ne "${BLUE}["
+    for ((i=0; i<$width; i++)); do
+        echo -ne " "
+    done
+    echo -ne "] 0%${NC}"
+    
+    for ((i=1; i<=$width; i++)); do
+        sleep $sleep_interval
+        local percent=$((i * 100 / width))
+        echo -ne "\r${BLUE}["
+        for ((j=0; j<i; j++)); do echo -ne "█"; done
+        for ((j=i; j<$width; j++)); do echo -ne " "; done
+        echo -ne "] $percent%${NC}"
+    done
+    echo -e "\n${GREEN}[✓] Завершено!${NC}\n"
+}
 
 # Красивый вывод tetrixuno fix с символом W
 show_logo() {
@@ -39,7 +65,7 @@ get_ssh_port() {
 
 # Функция отката (удаление всех правил)
 rollback() {
-    echo -e "${YELLOW}[*] Начинаю откат всех правил...${NC}"
+    echo -e "${YELLOW}[*] Подготовка к очистке системы...${NC}"
     
     # Остановка сервисов zapret2 если есть
     systemctl stop mtpr-zapret2.service >/dev/null 2>&1
@@ -62,13 +88,13 @@ rollback() {
         netfilter-persistent save >/dev/null 2>&1
     fi
     
-    echo -e "${GREEN}[✓] Все правила успешно удалены!${NC}"
+    progress_bar 3 "Удаление старых правил и очистка конфигурации"
 }
 
 # Функция установки V3 (IPTables u32)
 install_v3() {
     local ports=$1
-    echo -e "${YELLOW}[*] Установка Fix V3 (IPTables + u32)...${NC}"
+    echo -e "${YELLOW}[*] Настройка Fix V3 (IPTables + u32)...${NC}"
     
     # Разрешаем SSH
     SSH_PORT=$(get_ssh_port)
@@ -98,16 +124,17 @@ install_v3() {
     done
     iptables -A MTPR_SYNFIX -j RETURN
     netfilter-persistent save > /dev/null 2>&1
-    echo -e "${GREEN}[✓] Fix V3 успешно применен!${NC}"
+    
+    progress_bar 5 "Применение фильтрации трафика V3 и оптимизация ядра"
 }
 
 # Функция установки V4 (Zapret2)
 install_v4() {
     local ports=$1
-    echo -e "${YELLOW}[*] Установка Fix V4 (Zapret2 + NFQWS)...${NC}"
+    echo -e "${YELLOW}[*] Настройка Fix V4 (Zapret2 + NFQWS)...${NC}"
     
     # Установка зависимостей
-    apt update && apt install -y curl tar nftables > /dev/null 2>&1
+    apt update && apt install -y curl tar nftables bc > /dev/null 2>&1
     
     # Скачивание zapret2 (nfqws2)
     ZAPRET_DIR="/opt/zapret2"
@@ -184,7 +211,7 @@ EOF
     systemctl enable mtpr-zapret2.service
     systemctl start mtpr-zapret2.service
     
-    echo -e "${GREEN}[✓] Fix V4 успешно установлен и запущен!${NC}"
+    progress_bar 7 "Развертывание Zapret2, настройка NFQWS и активной десинхронизации"
 }
 
 # Основное меню
@@ -224,3 +251,6 @@ case $choice in
 esac
 
 echo -e "\n${PURPLE}TetrixUno Fix — Настройка завершена!${NC}"
+echo -e "${CYAN}========================================${NC}"
+echo -e "${WHITE}  GitHub: github.com/TETRIX8/MTProxyFix ${NC}"
+echo -e "${CYAN}========================================${NC}"
