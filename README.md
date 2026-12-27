@@ -1,4 +1,8 @@
-# 🛡️ TetrixUno Fix (MTProxy Anti-Block)
+# TetrixUno Fix
+
+Здесь хранится скрипт настройки сетевой фильтрации для MTProto-прокси.
+
+`#telegram` `#mtproto` `#shell`
 
 ![TetrixUno Fix](https://img.shields.io/badge/TetrixUno-Fix_V4-purple?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
